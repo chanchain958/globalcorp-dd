@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1c2e">
+<title>GlobalCorp 企业尽职调查生成器</title>
+<meta name="description" content="输入任意多语言企业线索（公司名/LinkedIn/官网文案，无分隔符），一键生成结构完备的企业尽职调查报告，可在手机/电脑本地导出 HTML 或 PDF。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6db5'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='%23f08a24' font-family='Arial' font-weight='bold'%3EG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="logo">G</div>
+    <div>
+      <h1>GlobalCorp 企业尽职调查生成器</h1>
+      <div class="sub">多语言 · 全球企业 · 手机/电脑通用 · 本地导出 HTML/PDF</div>
+    </div>
+    <span class="spacer"></span>
+    <span class="tag no-print">BYO-Key · 数据不出浏览器</span>
+  </header>
+
+  <div class="grid">
+    <!-- ============ LEFT: input & settings ============ -->
+    <div class="panel no-print">
+      <h2>① 调查输入</h2>
+
+      <label class="f">调查主体（可选，仅公司名/代码即可）</label>
+      <input type="text" id="title" placeholder="如：Schneider Electric / 宁德时代 / 浙江华消科技">
+
+      <label class="f">原始输入（任意文本、多语言、无分隔符、顺序不限）</label>
+      <textarea id="body" placeholder="直接粘贴：领英(LinkedIn)公司简介 + 官网 About + 新闻/财报片段 + 联系人信息…全部混在一起也没关系，工具会自动抽取主体与事实。"></textarea>
+      <div class="hint">支持中 / EN / DE / ES / FR / JP / RU 等主流语言混排，无需整理。</div>
+
+      <label class="f">报告视角 / 模板</label>
+      <select id="template"></select>
+      <div class="hint" id="tplHint"></div>
+
+      <div class="row" style="margin-top:12px">
+        <div>
+          <label class="f">输出语言</label>
+          <select id="lang"></select>
+        </div>
+        <div>
+          <label class="f">目标区域（可选）</label>
+          <input type="text" id="region" placeholder="如：欧洲 / DACH / 北美 / 东南亚">
+        </div>
+      </div>
+
+      <label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:var(--muted)">
+        <input type="checkbox" id="grounding" style="width:auto"> 要求结合最新公开信息（模型支持时自动检索/联网）
+      </label>
+
+      <div class="btns">
+        <button id="gen" class="accent">生成报告</button>
+        <button id="cancel" class="secondary" style="display:none">停止</button>
+        <button id="skeleton" class="ghost">仅生成离线模板</button>
+        <button id="clear" class="ghost">清空</button>
+      </div>
+      <div class="status" id="status"></div>
+
+      <h2 style="margin-top:22px">② 模型配置（自带 API Key）</h2>
+      <label class="f">服务商</label>
+      <select id="preset"></select>
+      <label class="f">接口格式</label>
+      <select id="format">
+        <option value="openai">OpenAI 兼容 (chat/completions)</option>
+        <option value="anthropic">Anthropic Messages</option>
+      </select>
+      <label class="f">API Base URL</label>
+      <input type="text" id="base" placeholder="https://api.openai.com/v1">
+      <label class="f">API Key</label>
+      <input type="password" id="key" placeholder="sk-…" autocomplete="off">
+      <div class="hint" id="keyWarn" style="display:none;color:var(--warn)">
+        Key 仅存于此浏览器 localStorage，只发往你填写的 Base URL。建议用受限/可撤销的子密钥，勿在公共设备保存。</div>
+      <label class="f">Model</label>
+      <input type="text" id="model" placeholder="gpt-4o-mini / qwen-plus / claude-3-5-sonnet-latest">
+      <details class="adv">
+        <summary>需要持久数据 / 多人协作？</summary>
+        <div class="hint" style="margin-top:8px">当前为纯前端「自带 Key」模式，零后端、报告在你的设备本地生成与导出。若要做成带账号与云端档案的团队版，可改用 QW Pages 动态 + Supabase 方案，再部署。</div>
+      </details>
+    </div>
+
+    <!-- ============ RIGHT: output ============ -->
+    <div>
+      <div class="output report" id="report"></div>
+      <div class="btns no-print" style="margin-top:12px">
+        <button id="expHtml" class="secondary">下载 HTML</button>
+        <button id="expPdf" class="secondary">导出 PDF（打印）</button>
+        <button id="expMd" class="ghost">下载 Markdown</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="hint no-print" style="padding:18px 4px 30px">
+    部署：本工具是纯静态单页，可放进任意 Git 私有仓库（GitHub/GitLab Private + Pages / Cloudflare Pages / Vercel）随用随开；手机添加到主屏幕即近似 App。报告在浏览器本地生成与导出，需联网仅用于调用你所选的模型接口。
+  </footer>
+</div>
+
+<!-- print target for PDF export -->
+<div id="printRoot"></div>
+
+<script src="template.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
